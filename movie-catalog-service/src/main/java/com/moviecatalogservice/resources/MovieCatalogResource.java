@@ -1,51 +1,39 @@
-package com.moviecatalogservice.resources;
+package com.moviecatalogservice.resources; // Keep your existing package!
 
-import com.moviecatalogservice.models.CatalogItem;
-import com.moviecatalogservice.models.Movie;
-import com.moviecatalogservice.models.Rating;
-import com.moviecatalogservice.models.UserRating;
-import com.moviecatalogservice.services.MovieInfoService;
-import com.moviecatalogservice.services.UserRatingService;
-import com.netflix.hystrix.contrib.javanica.annotation.HystrixCommand;
-import org.springframework.web.bind.annotation.PathVariable;
+// 1. Add these new imports at the top
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
+import com.moviecatalogservice.services.TrendingServiceClient;
 
 @RestController
 @RequestMapping("/catalog")
 public class MovieCatalogResource {
 
-    private final RestTemplate restTemplate;
+    @Autowired
+    private TrendingServiceClient trendingServiceClient;
 
-    private final MovieInfoService movieInfoService;
+    // ... your other existing services (movieInfoService, etc)
 
-    private final UserRatingService userRatingService;
-
-    public MovieCatalogResource(RestTemplate restTemplate,
-                                MovieInfoService movieInfoService,
-                                UserRatingService userRatingService) {
-
-        this.restTemplate = restTemplate;
-        this.movieInfoService = movieInfoService;
-        this.userRatingService = userRatingService;
-    }
-
-    /**
-     * Makes a call to MovieInfoService to get movieId, name and description,
-     * Makes a call to RatingsService to get ratings
-     * Accumulates both data to create a MovieCatalog
-     * @param userId
-     * @return CatalogItem that contains name, description and rating
-     */
-    @RequestMapping("/{userId}")
-    public List<CatalogItem> getCatalog(@PathVariable String userId) {
-        List<Rating> ratings = userRatingService.getUserRating(userId).getRatings();
-        return ratings.stream().map(movieInfoService::getCatalogItem).collect(Collectors.toList());
+    // 2. REPLACE your old /trending method with this one:
+    @GetMapping("/trending")
+    public List<Map<String, Object>> getTrendingMovies() {
+        // Fetch the complex Protobuf object from the other service
+        com.example.trending.MovieList protoMovieList = trendingServiceClient.getTrending();
+        
+        // Map the gRPC "Movie" to a simple Java "Map" so Jackson can make JSON
+        return protoMovieList.getMovielistList().stream().map(protoMovie -> {
+            Map<String, Object> simpleMovie = new HashMap<>();
+            simpleMovie.put("movieId", protoMovie.getMovieId());
+            simpleMovie.put("rating", protoMovie.getRating());
+            return simpleMovie;
+        }).collect(Collectors.toList());
     }
 }

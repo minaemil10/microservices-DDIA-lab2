@@ -2,9 +2,13 @@ syntax = "proto3";
 
 option java_multiple_files = true;
 option java_package = "com.example.trending";
+option java_outer_classname = "TrendingProto";
 
 service TrendingService {
-  rpc GetTopMovies (Empty) returns (MovieList);
+  rpc getTopMovies (Empty) returns (MovieList);
+}
+
+message Empty {
 }
 
 message Movie {
@@ -12,9 +16,6 @@ string movieId=1;
 int32 rating=2;
 }
 
-message Empty{}
-
 message MovieList{
 repeated Movie movielist=1;
 }
- 
