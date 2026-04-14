@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  mysql-ratings:
+    image: mysql:8.0
+    container_name: ratings-mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ratings_db
+    ports:
+      - "3306:3306"
+    restart: always
+
+  mongodb-cache:
+    image: mongo:latest
+    container_name: movie-mongo-cache
+    ports:
+      - "27017:27017"
+    restart: always
