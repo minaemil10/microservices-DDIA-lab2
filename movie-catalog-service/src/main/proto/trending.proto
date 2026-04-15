@@ -13,7 +13,7 @@ message Empty {
 
 message Movie {
 string movieId=1;
-int32 rating=2;
+double rating=2;
 }
 
 message MovieList{

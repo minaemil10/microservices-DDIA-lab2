@@ -1,7 +1,7 @@
 package com.example.trendingservice;
 
-// Import the generated gRPC classes
-import java.util.Arrays;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.client.RestTemplate;
 
 import com.example.trending.Empty;
 import com.example.trending.Movie;
@@ -14,26 +14,36 @@ import net.devh.boot.grpc.server.service.GrpcService;
 @GrpcService
 public class TrendingServiceImpl extends TrendingServiceGrpc.TrendingServiceImplBase {
 
+    @Autowired
+    private RestTemplate restTemplate;
+
     @Override
     public void getTopMovies(Empty request, StreamObserver<MovieList> responseObserver) {
         
-        // Note: Protobuf int32 requires whole numbers, not decimals (4.8 -> 5)
-        Movie movie1 = Movie.newBuilder()
-                .setMovieId("1")
-                .setRating(5)
-                .build();
+        // 1. Fetch the aggregated JSON from the Ratings Service
+        // IMPORTANT: Ensure this port matches your actual ratings-data-service port!
+        String ratingsUrl = "http://localhost:8083/ratings/trending";
+        RatingResponse[] topRatings = restTemplate.getForObject(ratingsUrl, RatingResponse[].class);
 
-        Movie movie2 = Movie.newBuilder()
-                .setMovieId("2")
-                .setRating(4)
-                .build();
+        // 2. Prepare the gRPC Protobuf List
+        MovieList.Builder listBuilder = MovieList.newBuilder();
 
-        // Note: The method name must match your proto field "movielist"
-        MovieList response = MovieList.newBuilder()
-                .addAllMovielist(Arrays.asList(movie1, movie2))
-                .build();
+        // 3. Loop through the JSON data and build the Protobuf objects
+        if (topRatings != null) {
+            for (RatingResponse ratingData : topRatings) {
+                Movie protoMovie = Movie.newBuilder()
+                        .setMovieId(ratingData.getMovieId())
+                        // Note: Our DB average is a Double (e.g., 4.5), but your trending.proto 
+                        // expects an int32. We cast it to int here (4.5 becomes 4).
+                        .setRating(ratingData.getAvgRating())
+                        .build();
+                
+                listBuilder.addMovielist(protoMovie);
+            }
+        }
 
-        responseObserver.onNext(response);
+        // 4. Send the dynamic binary data back to the Catalog Service
+        responseObserver.onNext(listBuilder.build());
         responseObserver.onCompleted();
     }
 }
