@@ -25,7 +25,6 @@ public interface RatingRepository extends JpaRepository<RatingClass, Integer> {
     @Query("SELECT r.movieId AS movieId, AVG(r.rating) AS avgRating " +
            "FROM RatingClass r " +
            "GROUP BY r.movieId " +
-           "HAVING COUNT(r.rating) > 3 " +
            "ORDER BY avgRating DESC")
     List<TrendingScore> findTopTrendingMovies(Pageable pageable);
 }

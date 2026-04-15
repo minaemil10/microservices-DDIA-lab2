@@ -1,15 +1,15 @@
 version: '3.8'
 
 services:
-  mysql-ratings:
+  ratings-mysql-db:
     image: mysql:8.0
-    container_name: ratings-mysql-db
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: ratings_db
+    # Add these two lines right here:
     ports:
       - "3306:3306"
-    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: your_password
+      MYSQL_DATABASE: ratings_db
+    # ... rest of your config
 
   mongodb-cache:
     image: mongo:latest
